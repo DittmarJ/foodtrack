@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FoodTrack – Ernährungs- & Unverträglichkeitstagebuch</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              300: '#5eead4',
+              400: '#2dd4bf',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+            },
+          },
+          boxShadow: {
+            soft: '0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.03)',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .tab-fade {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Logo -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="calendar-heart" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-slate-900 leading-none">FoodTrack</h1>
+          <p class="text-[11px] text-slate-500 mt-0.5 hidden sm:block">Ernährungs- & Unverträglichkeitstagebuch</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center bg-slate-100 p-1 rounded-xl gap-1">
+        <button data-nav="calendar" class="nav-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="calendar-days" class="w-4 h-4"></i> Kalender
+        </button>
+        <button data-nav="analysis" class="nav-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Analyse
+        </button>
+        <button data-nav="history" class="nav-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="history" class="w-4 h-4"></i> Verlauf
+        </button>
+      </nav>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-2">
+        <button id="headerResetBtn" title="Alle Daten löschen" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+        </button>
+        <button id="openAddModalBtn" class="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium px-3.5 py-2 rounded-xl shadow-sm transition-colors">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Eintrag</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 pb-24 md:pb-10">
+
+    <!-- ================= KALENDER VIEW ================= -->
+    <section id="view-calendar" class="tab-fade grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- Left: Monthly Calendar -->
+      <div class="lg:col-span-7 bg-white rounded-2xl shadow-soft border border-slate-200/80 p-4 sm:p-5">
+        <!-- Calendar Header -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-2">
+            <button id="prevMonthBtn" aria-label="Vorheriger Monat" class="p-2 rounded-xl hover:bg-slate-100 text-slate-600 transition-colors">
+              <i data-lucide="chevron-left" class="w-5 h-5"></i>
+            </button>
+            <h2 id="calendarMonthLabel" class="text-base sm:text-lg font-bold text-slate-900 min-w-[155px] text-center"></h2>
+            <button id="nextMonthBtn" aria-label="Nächster Monat" class="p-2 rounded-xl hover:bg-slate-100 text-slate-600 transition-colors">
+              <i data-lucide="chevron-right" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <button id="todayBtn" class="text-xs sm:text-sm font-medium text-brand-700 bg-brand-50 hover:bg-brand-100 px-3 py-1.5 rounded-xl transition-colors">
+            Heute
+          </button>
+        </div>
+
+        <!-- Weekday Labels -->
+        <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">
+          <div>Mo</div><div>Di</div><div>Mi</div><div>Do</div><div>Fr</div><div>Sa</div><div>So</div>
+        </div>
+
+        <!-- Calendar Days Grid -->
+        <div id="calendarGrid" class="grid grid-cols-7 gap-1.5 sm:gap-2">
+          <!-- Dynamically populated -->
+        </div>
+
+        <!-- Legend -->
+        <div class="mt-4 pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Gut</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Mittel</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Schlecht</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-200"></span> Offen</span>
+          </div>
+          <span class="text-slate-400">3 Punkte = Morgens · Mittags · Abends</span>
+        </div>
+      </div>
+
+      <!-- Right: Selected Day Detail Panel -->
+      <div class="lg:col-span-5 space-y-4">
+        <div class="bg-white rounded-2xl shadow-soft border border-slate-200/80 p-4 sm:p-5 space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p id="selectedDateRel" class="text-xs font-semibold text-brand-600 uppercase tracking-wide"></p>
+              <h3 id="selectedDateLabel" class="text-lg font-bold text-slate-900 mt-0.5"></h3>
+            </div>
+            <span id="daySummaryBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 shrink-0"></span>
+          </div>
+
+          <!-- Wellbeing Check-in (Morgens, Mittags, Abends) -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-semibold text-slate-700 uppercase tracking-wide">Wohlbefinden</h4>
+              <span class="text-[11px] text-slate-400">Tippen zum Speichern</span>
+            </div>
+            <div id="wellbeingList" class="space-y-2">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <!-- Meals & Drinks for Selected Day -->
+          <div class="pt-3 border-t border-slate-100 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="text-xs font-semibold text-slate-700 uppercase tracking-wide">Mahlzeiten & Getränke</h4>
+              <button id="panelAddEntryBtn" class="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 px-2.5 py-1.5 rounded-lg transition-colors">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Hinzufügen
+              </button>
+            </div>
+            <div id="selectedDayEntries" class="space-y-2">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ================= ANALYSE VIEW ================= -->
+    <section id="view-analysis" class="hidden tab-fade space-y-5">
+      <div class="bg-white rounded-2xl shadow-soft border border-slate-200/80 p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Mustererkennung & Unverträglichkeiten</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Automatische Auswertung aller Tage mit mittlerem oder schlechtem Zustand (inkl. Vortag-Check bei Beschwerden am Morgen).</p>
+          </div>
+          <div class="inline-flex bg-slate-100 p-1 rounded-xl self-start sm:self-auto">
+            <button data-range="7" class="range-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all">7 Tage</button>
+            <button data-range="30" class="range-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all">30 Tage</button>
+            <button data-range="all" class="range-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all">Alle</button>
+          </div>
+        </div>
+
+        <div id="analysisKpis" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5"></div>
+      </div>
+
+      <!-- Empty State for Analysis -->
+      <div id="analysisEmptyState" class="hidden bg-white rounded-2xl shadow-soft border border-slate-200/80 p-8 sm:p-10 text-center">
+        <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="sparkles" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-base font-bold text-slate-900">Noch nicht genügend Daten für eine Auswertung</h3>
+        <p class="text-sm text-slate-500 mt-1.5 max-w-md mx-auto">
+          Trage im <strong>Kalender</strong> deine Mahlzeiten/Getränke sowie dein Wohlbefinden (Morgens, Mittags, Abends) ein. Sobald Tage mit „Mittel“ oder „Schlecht“ erfasst sind, zeigt dir FoodTrack hier automatisch verdächtige Inhaltsstoffe und Produkte.
+        </p>
+        <button id="emptyToCalendarBtn" class="mt-4 inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors">
+          <i data-lucide="calendar-days" class="w-4 h-4"></i> Zum Kalender
+        </button>
+      </div>
+
+      <!-- Analysis Content Wrapper -->
+      <div id="analysisContent" class="space-y-5">
+        <div class="bg-amber-50/90 border border-amber-200/80 rounded-2xl p-4 flex items-start gap-3">
+          <i data-lucide="alert-circle" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+          <p class="text-xs sm:text-sm text-amber-900 leading-relaxed">
+            <strong class="font-semibold">Hinweis:</strong> Diese Auswertung hilft dir, persönliche Muster zu erkennen, ersetzt aber <strong>keine ärztliche Diagnose</strong>.
+          </p>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-soft border border-slate-200/80 p-4 sm:p-5">
+          <h3 class="text-base font-semibold text-slate-900">Verdächtige Inhaltsstoffe & Allergene</h3>
+          <p class="text-xs text-slate-500 mt-0.5 mb-4">Anteil der Vorkommen bei mittlerem oder schlechtem Befinden</p>
+          <div id="ingredientAnalysisList" class="space-y-3"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-soft border border-slate-200/80 p-4 sm:p-5">
+          <h3 class="text-base font-semibold text-slate-900">Häufige Produkte bei Beschwerden</h3>
+          <p class="text-xs text-slate-500 mt-0.5 mb-4">Lebensmittel & Getränke, die oft an schlechten Tagen vorkamen</p>
+          <div id="productAnalysisList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VERLAUF VIEW ================= -->
+    <section id="view-history" class="hidden tab-fade space-y-5">
+      <div class="bg-white rounded-2xl shadow-soft border border-slate-200/80 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Verlauf & Suche</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Chronologische Übersicht aller Tage. Klicke auf ein Datum, um es im Kalender zu öffnen.</p>
+        </div>
+        <div class="relative w-full sm:w-64">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input
+            type="text"
+            id="historySearchInput"
+            placeholder="Produkt oder Inhaltsstoff suchen..."
+            class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-400"
+          />
+        </div>
+      </div>
+
+      <div id="historyList" class="space-y-3.5"></div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 flex items-center justify-around">
+    <button data-nav="calendar" class="mobile-nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl text-xs font-medium transition-colors">
+      <i data-lucide="calendar-days" class="w-5 h-5"></i>
+      <span>Kalender</span>
+    </button>
+    <button data-nav="analysis" class="mobile-nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl text-xs font-medium transition-colors">
+      <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+      <span>Analyse</span>
+    </button>
+    <button data-nav="history" class="mobile-nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl text-xs font-medium transition-colors">
+      <i data-lucide="history" class="w-5 h-5"></i>
+      <span>Verlauf</span>
+    </button>
+  </nav>
+
+  <!-- ================= ADD / EDIT ENTRY MODAL ================= -->
+  <div id="entryModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl border border-slate-200 max-h-[92vh] overflow-y-auto">
+      <div class="sticky top-0 bg-white border-b border-slate-100 px-5 py-4 flex items-center justify-between rounded-t-3xl sm:rounded-t-2xl z-10">
+        <div>
+          <h3 id="entryModalTitle" class="text-base font-bold text-slate-900">Neuer Eintrag</h3>
+          <p id="entryModalDateLabel" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button id="closeEntryModalBtn" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="entryForm" class="p-5 space-y-4">
+        <input type="hidden" id="entryEditId" />
+        <input type="hidden" id="entryEditDate" />
+
+        <!-- Typ & Uhrzeit -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Typ</label>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" data-type="Mahlzeit" class="entry-type-btn py-2 rounded-xl border text-xs font-medium transition-all">Mahlzeit</button>
+              <button type="button" data-type="Getränk" class="entry-type-btn py-2 rounded-xl border text-xs font-medium transition-all">Getränk</button>
+            </div>
+          </div>
+          <div>
+            <label for="entryTime" class="block text-xs font-semibold text-slate-700 mb-1.5">Uhrzeit</label>
+            <input type="time" id="entryTime" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-400" />
+          </div>
+        </div>
+
+        <!-- Product Name -->
+        <div>
+          <label for="entryName" class="block text-xs font-semibold text-slate-700 mb-1.5">Produkt / Gericht</label>
+          <input
+            type="text"
+            id="entryName"
+            required
+            autocomplete="off"
+            placeholder="z. B. Cappuccino, Pizza, Apfel, Vollkornbrot..."
+            class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-400"
+          />
+        </div>
+
+        <!-- Detected Ingredients -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-semibold text-slate-700">Erkannte Inhaltsstoffe & Allergene</label>
+            <span class="text-[11px] text-brand-600">Zum Entfernen antippen</span>
+          </div>
+          <div id="selectedIngredientsChips" class="flex flex-wrap gap-1.5 min-h-[36px] p-2 rounded-xl bg-slate-50 border border-slate-200/80"></div>
+        </div>
+
+        <!-- Quick Add Ingredient Chips -->
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1.5">Weitere hinzufügen:</label>
+          <div id="allIngredientChips" class="flex flex-wrap gap-1.5"></div>
+          <div class="flex gap-2 mt-2.5">
+            <input
+              type="text"
+              id="customIngredientInput"
+              placeholder="Eigener Inhaltsstoff..."
+              class="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-400"
+            />
+            <button type="button" id="addCustomIngredientBtn" class="px-3 py-1.5 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition-colors">
+              + Hinzufügen
+            </button>
+          </div>
+        </div>
+
+        <!-- Optional Note -->
+        <div>
+          <label for="entryNote" class="block text-xs font-semibold text-slate-700 mb-1.5">Notiz / Menge (optional)</label>
+          <input
+            type="text"
+            id="entryNote"
+            placeholder="z. B. großes Glas, mit Hafermilch, Restaurant..."
+            class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-400"
+          />
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" id="cancelEntryBtn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">Abbrechen</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition-colors">Speichern</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= CONFIRM MODAL & TOAST ================= -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl border border-slate-200 p-5">
+      <h4 id="confirmTitle" class="text-base font-bold text-slate-900">Bestätigen</h4>
+      <p id="confirmMessage" class="text-sm text-slate-600 mt-1.5"></p>
+      <div class="flex justify-end gap-2 mt-5">
+        <button id="confirmCancelBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Abbrechen</button>
+        <button id="confirmOkBtn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white">Löschen</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-200">
+    <div class="bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg">
+      <span id="toastText"></span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. KONSTANTEN & DEUTSCHE LEBENSMITTEL-DATENBANK
+    // =========================================================================
+    const STORAGE_KEY = 'foodtrack_calendar_v1';
+
+    const TIMES_OF_DAY = [
+      { key: 'morning', label: 'Morgens' },
+      { key: 'noon', label: 'Mittags' },
+      { key: 'evening', label: 'Abends' },
+    ];
+
+    const ALL_INGREDIENTS = [
+      'Laktose', 'Milchprotein', 'Gluten', 'Weizen', 'Fruktose',
+      'Histamin', 'Koffein', 'Zucker', 'Fett', 'Hefe',
+      'Nüsse', 'Soja', 'Ei', 'Fisch', 'Fleisch',
+      'Alkohol', 'Sorbit', 'Zwiebel/Knoblauch', 'Scharf', 'Kohlensäure', 'Zitrus'
+    ];
+
+    const SYMPTOMS = [
+      'Bauchschmerzen', 'Blähungen', 'Müdigkeit',
+      'Kopfschmerzen', 'Übelkeit', 'Hautreaktion', 'Durchfall', 'Sodbrennen'
+    ];
+
+    const FOOD_DATABASE = [
+      { keywords: ['vollmilch', 'milch', 'kuhmilch', 'latte macchiato', 'cappuccino', 'milchkaffee', 'kakao', 'kaba'], ingredients: ['Laktose', 'Milchprotein', 'Fett'] },
+      { keywords: ['käse', 'mozzarella', 'gouda', 'frischkäse', 'parmesan', 'cheddar', 'camembert', 'feta', 'raclette'], ingredients: ['Laktose', 'Milchprotein', 'Fett', 'Histamin'] },
+      { keywords: ['joghurt', 'quark', 'skyr', 'sahne', 'schmand', 'crème fraîche', 'butter', 'buttermilch', 'pudding', 'eis', 'sahneeis'], ingredients: ['Laktose', 'Milchprotein', 'Fett'] },
+      { keywords: ['hafermilch', 'haferdrink'], ingredients: ['Gluten'] },
+      { keywords: ['mandelmilch', 'mandeldrink'], ingredients: ['Nüsse'] },
+      { keywords: ['sojamilch', 'sojadrink', 'tofu', 'soja', 'edamame', 'sojasauce'], ingredients: ['Soja'] },
+      { keywords: ['brot', 'brötchen', 'toast', 'baguette', 'laugengebäck', 'brezel', 'croissant', 'müsli', 'haferflocken'], ingredients: ['Gluten', 'Weizen', 'Hefe'] },
+      { keywords: ['pasta', 'nudeln', 'spaghetti', 'lasagne', 'pizza', 'flammkuchen', 'gnocchi', 'ravioli'], ingredients: ['Gluten', 'Weizen'] },
+      { keywords: ['kuchen', 'torte', 'keks', 'kekse', 'schokolade', 'praline', 'nutella', 'süßigkeiten', 'gummibärchen', 'marmelade', 'honig'], ingredients: ['Zucker', 'Fett'] },
+      { keywords: ['apfel', 'birne', 'mango', 'kirsche', 'wassermelone', 'trauben', 'fruchtsaft', 'apfelsaft', 'smoothie', 'trockenobst'], ingredients: ['Fruktose', 'Sorbit'] },
+      { keywords: ['banane'], ingredients: ['Fruktose', 'Histamin'] },
+      { keywords: ['orange', 'orangensaft', 'zitrone', 'mandarine', 'grapefruit', 'o-saft'], ingredients: ['Fruktose', 'Zitrus'] },
+      { keywords: ['tomate', 'tomatensauce', 'ketchup', 'salami', 'schinken', 'sauerkraut', 'spinat', 'aubergine', 'avocado', 'erdbeere'], ingredients: ['Histamin'] },
+      { keywords: ['fisch', 'lachs', 'thunfisch', 'forelle', 'hering', 'garnelen', 'meeresfrüchte'], ingredients: ['Fisch', 'Histamin'] },
+      { keywords: ['fleisch', 'hähnchen', 'pute', 'rind', 'schwein', 'schnitzel', 'wurst', 'bratwurst', 'currywurst', 'steak'], ingredients: ['Fleisch', 'Fett'] },
+      { keywords: ['kaffee', 'espresso', 'schwarzer tee', 'grüner tee', 'matcha', 'mate', 'energy drink', 'cola'], ingredients: ['Koffein'] },
+      { keywords: ['sprudel', 'mineralwasser', 'limonade', 'fanta', 'sprite', 'apfelschorle'], ingredients: ['Kohlensäure'] },
+      { keywords: ['bier', 'wein', 'rotwein', 'weißwein', 'sekt', 'cocktail', 'schnaps', 'whisky', 'gin'], ingredients: ['Alkohol', 'Histamin'] },
+      { keywords: ['ei', 'eier', 'rührei', 'spiegelei', 'omelett', 'pfannkuchen', 'mayonnaise'], ingredients: ['Ei', 'Fett'] },
+      { keywords: ['nuss', 'nüsse', 'mandel', 'mandeln', 'haselnuss', 'walnuss', 'erdnuss', 'cashew', 'pistazie', 'pesto'], ingredients: ['Nüsse', 'Fett'] },
+      { keywords: ['zwiebel', 'knoblauch', 'lauch', 'porree', 'bolognese', 'curry', 'döner', 'gyros', 'gulasch'], ingredients: ['Zwiebel/Knoblauch'] },
+      { keywords: ['chili', 'peperoni', 'scharf', 'tabasco', 'jalapeno'], ingredients: ['Scharf'] },
+      { keywords: ['pommes', 'burger', 'chips', 'frittiert', 'fast food'], ingredients: ['Fett'] },
+      { keywords: ['kaugummi', 'zuckerfrei', 'bonbon'], ingredients: ['Sorbit'] },
+    ];
+
+    function detectIngredients(text) {
+      const lower = text.toLowerCase();
+      const found = new Set();
+      FOOD_DATABASE.forEach((item) => {
+        if (item.keywords.some((kw) => lower.includes(kw))) {
+          item.ingredients.forEach((ing) => found.add(ing));
+        }
+      });
+
+      if (lower.includes('cappuccino') || lower.includes('latte') || lower.includes('milchkaffee')) {
+        found.add('Koffein');
+      }
+      if (lower.includes('pizza') || lower.includes('lasagne') || lower.includes('cheeseburger')) {
+        found.add('Laktose');
+        found.add('Milchprotein');
+        found.add('Fett');
+        found.add('Histamin');
+      }
+      if (lower.includes('schokolade') && !lower.includes('zartbitter')) {
+        found.add('Laktose');
+        found.add('Milchprotein');
+      }
+      if (lower.includes('cola') || lower.includes('energy') || lower.includes('fanta') || lower.includes('sprite')) {
+        found.add('Zucker');
+        found.add('Kohlensäure');
+      }
+      if (lower.includes('bier')) {
+        found.add('Gluten');
+        found.add('Hefe');
+        found.add('Histamin');
+        found.add('Alkohol');
+      }
+      if (lower.includes('hafermilch') && lower.includes('cappuccino')) {
+        found.delete('Laktose');
+        found.delete('Milchprotein');
+      }
+      return Array.from(found);
+    }
+
+    // =========================================================================
+    // 2. DATUM-HELFER & LEERER STARTZUSTAND
+    // =========================================================================
+    function formatDateKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDateKey(key) {
+      const [y, m, d] = key.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function addDays(key, delta) {
+      const dt = parseDateKey(key);
+      dt.setDate(dt.getDate() + delta);
+      return formatDateKey(dt);
+    }
+
+    function formatDisplayDate(key) {
+      return parseDateKey(key).toLocaleDateString('de-DE', {
+        weekday: 'long',
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+      });
+    }
+
+    function getRelativeLabel(key) {
+      const today = formatDateKey(new Date());
+      if (key === today) return 'Heute';
+      if (key === addDays(today, -1)) return 'Gestern';
+      if (key === addDays(today, 1)) return 'Morgen';
+      return 'Ausgewählter Tag';
+    }
+
+    function currentTimeHHMM() {
+      const now = new Date();
+      return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function uid() {
+      return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && parsed.days) return parsed;
+        }
+      } catch (e) {
+        console.warn('Fehler beim Laden:', e);
+      }
+      // KOMPLETT LEERER STARTZUSTAND
+      return { days: {} };
+    }
+
+    function saveData(data) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        console.warn('Fehler beim Speichern:', e);
+      }
+    }
+
+    let appData = loadData();
+    let currentView = 'calendar';
+    let selectedDate = formatDateKey(new Date());
+    let viewMonth = new Date().getMonth();
+    let viewYear = new Date().getFullYear();
+    let analysisRange = 'all';
+
+    let selectedType = 'Mahlzeit';
+    let selectedIngredients = [];
+
+    function getOrCreateDay(dateKey) {
+      if (!appData.days[dateKey]) {
+        appData.days[dateKey] = {
+          wellbeing: {
+            morning: { status: '', symptoms: [], note: '' },
+            noon: { status: '', symptoms: [], note: '' },
+            evening: { status: '', symptoms: [], note: '' },
+          },
+          entries: [],
+        };
+      }
+      return appData.days[dateKey];
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function statusMeta(status) {
+      if (status === 'good') {
+        return { label: 'Gut', dot: 'bg-emerald-500', bg: 'bg-emerald-50 border-emerald-200 text-emerald-700', badge: 'bg-emerald-100 text-emerald-800', cellBg: 'bg-emerald-50/60' };
+      }
+      if (status === 'medium') {
+        return { label: 'Mittel', dot: 'bg-amber-400', bg: 'bg-amber-50 border-amber-200 text-amber-700', badge: 'bg-amber-100 text-amber-800', cellBg: 'bg-amber-50/70' };
+      }
+      if (status === 'bad') {
+        return { label: 'Schlecht', dot: 'bg-rose-500', bg: 'bg-rose-50 border-rose-200 text-rose-700', badge: 'bg-rose-100 text-rose-800', cellBg: 'bg-rose-50/70' };
+      }
+      return { label: 'Offen', dot: 'bg-slate-200', bg: 'bg-white border-slate-200 text-slate-500', badge: 'bg-slate-100 text-slate-500', cellBg: '' };
+    }
+
+    // =========================================================================
+    // 3. TOAST & CONFIRM
+    // =========================================================================
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    let confirmCallback = null;
+    function openConfirm(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onConfirm;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    function closeConfirm() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    // =========================================================================
+    // 4. NAVIGATION
+    // =========================================================================
+    function switchView(view) {
+      currentView = view;
+      ['calendar', 'analysis', 'history'].forEach((v) => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const active = btn.dataset.nav === view;
+        btn.className = active
+          ? 'nav-btn px-4 py-1.5 rounded-lg text-sm font-semibold bg-white text-brand-700 shadow-xs transition-all flex items-center gap-1.5'
+          : 'nav-btn px-4 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5';
+      });
+
+      document.querySelectorAll('.mobile-nav-btn').forEach((btn) => {
+        const active = btn.dataset.nav === view;
+        btn.className = active
+          ? 'mobile-nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl text-xs font-semibold text-brand-700 bg-brand-50 transition-colors'
+          : 'mobile-nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl text-xs font-medium text-slate-500 hover:text-slate-800 transition-colors';
+      });
+
+      if (view === 'calendar') {
+        renderCalendar();
+        renderDayPanel();
+      } else if (view === 'analysis') {
+        renderAnalysis();
+      } else if (view === 'history') {
+        renderHistory();
+      }
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 5. KALENDER & TAGESDETAILS
+    // =========================================================================
+    function renderCalendar() {
+      const monthDate = new Date(viewYear, viewMonth, 1);
+      document.getElementById('calendarMonthLabel').textContent = monthDate.toLocaleDateString('de-DE', {
+        month: 'long',
+        year: 'numeric',
+      });
+
+      const firstDayWeekday = (monthDate.getDay() + 6) % 7; // Mo=0 .. So=6
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const todayKey = formatDateKey(new Date());
+
+      const cells = [];
+      for (let i = 0; i < firstDayWeekday; i++) {
+        cells.push(`<div class="h-14 sm:h-16 rounded-xl"></div>`);
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const day = appData.days[key];
+        const wb = day?.wellbeing || { morning: {}, noon: {}, evening: {} };
+        const entryCount = day?.entries?.length || 0;
+
+        const isSelected = key === selectedDate;
+        const isToday = key === todayKey;
+
+        const statuses = [wb.morning?.status, wb.noon?.status, wb.evening?.status];
+        let overallBg = 'bg-slate-50/60 hover:bg-slate-100';
+        if (statuses.includes('bad')) overallBg = 'bg-rose-50/70 hover:bg-rose-100/70';
+        else if (statuses.includes('medium')) overallBg = 'bg-amber-50/70 hover:bg-amber-100/70';
+        else if (statuses.includes('good')) overallBg = 'bg-emerald-50/70 hover:bg-emerald-100/70';
+
+        cells.push(`
+          <button
+            type="button"
+            data-cal-date="${key}"
+            class="cal-day-btn relative h-14 sm:h-16 p-1.5 rounded-xl border flex flex-col items-center justify-between transition-all ${overallBg} ${
+              isSelected ? 'border-brand-600 ring-2 ring-brand-200 shadow-xs' : isToday ? 'border-brand-400' : 'border-slate-200/70'
+            }"
+          >
+            <div class="w-full flex items-center justify-between">
+              <span class="text-xs sm:text-sm font-semibold ${isToday ? 'text-brand-700' : 'text-slate-800'}">${d}</span>
+              ${entryCount > 0 ? `<span class="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-white/90 text-slate-700 border border-slate-200/80">${entryCount}</span>` : ''}
+            </div>
+            <div class="flex items-center gap-1 pb-0.5">
+              ${statuses.map((st) => `<span class="w-2 h-2 rounded-full ${statusMeta(st).dot}"></span>`).join('')}
+            </div>
+          </button>
+        `);
+      }
+
+      document.getElementById('calendarGrid').innerHTML = cells.join('');
+    }
+
+    function renderDayPanel() {
+      const day = getOrCreateDay(selectedDate);
+      document.getElementById('selectedDateRel').textContent = getRelativeLabel(selectedDate);
+      document.getElementById('selectedDateLabel').textContent = formatDisplayDate(selectedDate);
+
+      const statuses = TIMES_OF_DAY.map((t) => day.wellbeing[t.key].status).filter(Boolean);
+      const badge = document.getElementById('daySummaryBadge');
+      if (statuses.includes('bad')) {
+        badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800';
+        badge.textContent = 'Schlecht';
+      } else if (statuses.includes('medium')) {
+        badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+        badge.textContent = 'Mittel';
+      } else if (statuses.length > 0) {
+        badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+        badge.textContent = 'Gut';
+      } else {
+        badge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-500';
+        badge.textContent = 'Offen';
+      }
+
+      // Wohlbefinden
+      document.getElementById('wellbeingList').innerHTML = TIMES_OF_DAY.map((t) => {
+        const wb = day.wellbeing[t.key];
+        const showExtras = wb.status === 'medium' || wb.status === 'bad';
+        return `
+          <div class="p-3 rounded-xl border border-slate-200/80 bg-slate-50/50 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-slate-800">${t.label}</span>
+              <div class="flex items-center gap-1">
+                ${['good', 'medium', 'bad'].map((st) => {
+                  const m = statusMeta(st);
+                  const active = wb.status === st;
+                  return `
+                    <button
+                      type="button"
+                      data-wb-time="${t.key}"
+                      data-wb-status="${st}"
+                      class="wb-btn px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-all ${
+                        active ? m.bg + ' ring-1 ring-current' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-100'
+                      }"
+                    >${m.label}</button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            ${showExtras ? `
+              <div class="pt-1.5 border-t border-slate-200/60 space-y-2">
+                <div class="flex flex-wrap gap-1">
+                  ${SYMPTOMS.map((sym) => {
+                    const active = (wb.symptoms || []).includes(sym);
+                    return `
+                      <button
+                        type="button"
+                        data-sym-time="${t.key}"
+                        data-sym="${sym}"
+                        class="sym-chip text-[10px] px-2 py-0.5 rounded-md border transition-colors ${
+                          active ? 'bg-rose-100 border-rose-300 text-rose-800 font-semibold' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                        }"
+                      >${sym}</button>
+                    `;
+                  }).join('')}
+                </div>
+                <input
+                  type="text"
+                  data-wb-note="${t.key}"
+                  value="${escapeHtml(wb.note || '')}"
+                  placeholder="Notiz zu Beschwerden..."
+                  class="wb-note-input w-full text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-brand-400"
+                />
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      // Einträge des Tages
+      const entriesContainer = document.getElementById('selectedDayEntries');
+      const entries = [...(day.entries || [])].sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+
+      if (!entries.length) {
+        entriesContainer.innerHTML = `
+          <div class="text-center py-6 px-3 rounded-xl border border-dashed border-slate-200 bg-slate-50/40">
+            <p class="text-xs font-medium text-slate-500">Noch keine Mahlzeiten oder Getränke für diesen Tag eingetragen.</p>
+            <p class="text-[11px] text-slate-400 mt-1">Klicke auf „+ Hinzufügen“, um deinen ersten Eintrag zu speichern.</p>
+          </div>
+        `;
+        return;
+      }
+
+      entriesContainer.innerHTML = entries.map((entry) => `
+        <div class="p-3 rounded-xl border border-slate-200/80 bg-white flex items-start justify-between gap-2">
+          <div class="min-w-0 space-y-1.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${entry.time ? `<span class="text-[11px] font-semibold text-slate-500">${escapeHtml(entry.time)}</span>` : ''}
+              <span class="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-brand-50 text-brand-700">${escapeHtml(entry.type || 'Mahlzeit')}</span>
+              <span class="text-sm font-semibold text-slate-900">${escapeHtml(entry.name)}</span>
+            </div>
+            ${entry.note ? `<p class="text-xs text-slate-500">${escapeHtml(entry.note)}</p>` : ''}
+            <div class="flex flex-wrap gap-1">
+              ${(entry.ingredients || []).length
+                ? entry.ingredients.map((i) => `<span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${escapeHtml(i)}</span>`).join('')
+                : `<span class="text-[10px] text-slate-400">Keine typischen Allergene erkannt</span>`
+              }
+            </div>
+          </div>
+          <div class="flex items-center gap-0.5 shrink-0">
+            <button data-edit-date="${selectedDate}" data-edit-id="${entry.id}" class="edit-entry-btn p-1.5 rounded-lg text-slate-400 hover:text-brand-700 hover:bg-brand-50" title="Bearbeiten">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            </button>
+            <button data-del-date="${selectedDate}" data-del-id="${entry.id}" class="del-entry-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Löschen">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 6. ANALYSE
+    // =========================================================================
+    function isProblemDay(dateKey) {
+      const day = appData.days[dateKey];
+      const nextDay = appData.days[addDays(dateKey, 1)];
+      const sameDayBad = day
+        ? ['morning', 'noon', 'evening'].some((t) => day.wellbeing[t].status === 'medium' || day.wellbeing[t].status === 'bad')
+        : false;
+      const nextMorningBad = nextDay
+        ? nextDay.wellbeing.morning.status === 'medium' || nextDay.wellbeing.morning.status === 'bad'
+        : false;
+      return sameDayBad || nextMorningBad;
+    }
+
+    function renderAnalysis() {
+      document.querySelectorAll('.range-btn').forEach((btn) => {
+        const active = btn.dataset.range === analysisRange;
+        btn.className = active
+          ? 'range-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-brand-700 shadow-xs transition-all'
+          : 'range-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-all';
+      });
+
+      const today = formatDateKey(new Date());
+      const minDate = analysisRange === 'all' ? '0000-01-01' : addDays(today, -(Number(analysisRange) - 1));
+      const dateKeys = Object.keys(appData.days).filter((k) => k >= minDate && k <= today).sort();
+
+      let totalDays = 0;
+      let problemDays = 0;
+      let totalEntries = 0;
+      const ingredientStats = {};
+      const productStats = {};
+
+      dateKeys.forEach((dk) => {
+        const day = appData.days[dk];
+        const hasData = (day.entries && day.entries.length > 0) || ['morning', 'noon', 'evening'].some((t) => day.wellbeing[t].status);
+        if (!hasData) return;
+
+        totalDays++;
+        const bad = isProblemDay(dk);
+        if (bad) problemDays++;
+
+        (day.entries || []).forEach((entry) => {
+          totalEntries++;
+          (entry.ingredients || []).forEach((ing) => {
+            if (!ingredientStats[ing]) ingredientStats[ing] = { total: 0, bad: 0, products: new Set() };
+            ingredientStats[ing].total++;
+            if (bad) ingredientStats[ing].bad++;
+            ingredientStats[ing].products.add(entry.name);
+          });
+
+          const pname = entry.name.trim();
+          if (!productStats[pname]) productStats[pname] = { total: 0, bad: 0, ingredients: entry.ingredients || [] };
+          productStats[pname].total++;
+          if (bad) productStats[pname].bad++;
+        });
+      });
+
+      document.getElementById('analysisKpis').innerHTML = `
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+          <p class="text-[11px] font-medium text-slate-500">Ausgewertete Tage</p>
+          <p class="text-2xl font-bold text-slate-900 mt-1">${totalDays}</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-rose-50/70 border border-rose-200/70">
+          <p class="text-[11px] font-medium text-rose-700">Tage mit Beschwerden</p>
+          <p class="text-2xl font-bold text-rose-700 mt-1">${problemDays}</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-brand-50 border border-brand-200/70">
+          <p class="text-[11px] font-medium text-brand-700">Erfasste Einträge</p>
+          <p class="text-2xl font-bold text-brand-800 mt-1">${totalEntries}</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+          <p class="text-[11px] font-medium text-slate-500">Inhaltsstoffe</p>
+          <p class="text-2xl font-bold text-slate-900 mt-1">${Object.keys(ingredientStats).length}</p>
+        </div>
+      `;
+
+      const isEmpty = totalEntries === 0 || problemDays === 0;
+      document.getElementById('analysisEmptyState').classList.toggle('hidden', !isEmpty);
+      document.getElementById('analysisContent').classList.toggle('hidden', isEmpty);
+      if (isEmpty) return;
+
+      const ingList = Object.entries(ingredientStats)
+        .map(([name, st]) => ({
+          name,
+          total: st.total,
+          bad: st.bad,
+          pct: Math.round((st.bad / st.total) * 100),
+          products: Array.from(st.products).slice(0, 4),
+        }))
+        .sort((a, b) => b.pct - a.pct || b.bad - a.bad || b.total - a.total);
+
+      document.getElementById('ingredientAnalysisList').innerHTML = ingList.map((item) => {
+        let level = { text: 'Gering', badge: 'bg-emerald-100 text-emerald-800', bar: 'bg-emerald-500' };
+        if (item.pct >= 70 && item.total >= 2) level = { text: 'Hoher Verdacht', badge: 'bg-rose-100 text-rose-800', bar: 'bg-rose-500' };
+        else if (item.pct >= 45) level = { text: 'Beobachten', badge: 'bg-amber-100 text-amber-800', bar: 'bg-amber-400' };
+
+        return `
+          <div class="p-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/40 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-bold text-slate-900">${escapeHtml(item.name)}</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${level.badge}">${level.text}</span>
+              </div>
+              <span class="text-sm font-bold text-slate-800">${item.pct}%</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200/80 rounded-full overflow-hidden">
+              <div class="h-full ${level.bar} rounded-full" style="width: ${item.pct}%"></div>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs text-slate-500">
+              <span>Bei <strong class="text-slate-700">${item.bad} von ${item.total}</strong> Einträgen mittel/schlecht.</span>
+              <span class="truncate">z. B. ${escapeHtml(item.products.join(', '))}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const prodList = Object.entries(productStats)
+        .filter(([, st]) => st.bad > 0)
+        .map(([name, st]) => ({
+          name,
+          total: st.total,
+          bad: st.bad,
+          pct: Math.round((st.bad / st.total) * 100),
+          ingredients: st.ingredients,
+        }))
+        .sort((a, b) => b.bad - a.bad || b.pct - a.pct)
+        .slice(0, 8);
+
+      document.getElementById('productAnalysisList').innerHTML = prodList.map((p) => {
+        const barColor = p.pct >= 70 ? 'bg-rose-500' : p.pct >= 45 ? 'bg-amber-400' : 'bg-brand-500';
+        return `
+          <div class="p-3.5 rounded-2xl border border-slate-200/80 bg-white space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(p.name)}</span>
+              <span class="text-xs font-bold text-slate-700 shrink-0">${p.bad}/${p.total} (${p.pct}%)</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full ${barColor} rounded-full" style="width: ${p.pct}%"></div>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              ${p.ingredients.slice(0, 5).map((i) => `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600">${escapeHtml(i)}</span>`).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. VERLAUF
+    // =========================================================================
+    function renderHistory() {
+      const q = document.getElementById('historySearchInput').value.trim().toLowerCase();
+      const container = document.getElementById('historyList');
+
+      const keys = Object.keys(appData.days)
+        .filter((k) => {
+          const d = appData.days[k];
+          const hasAny = (d.entries && d.entries.length > 0) || ['morning', 'noon', 'evening'].some((t) => d.wellbeing[t].status);
+          if (!hasAny) return false;
+          if (!q) return true;
+          return (d.entries || []).some((e) =>
+            e.name.toLowerCase().includes(q) ||
+            (e.ingredients || []).some((i) => i.toLowerCase().includes(q))
+          );
+        })
+        .sort()
+        .reverse();
+
+      if (!keys.length) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl shadow-soft border border-slate-200/80 p-10 text-center">
+            <p class="text-sm font-medium text-slate-600">${q ? 'Keine passenden Einträge gefunden.' : 'Dein Verlauf ist noch leer.'}</p>
+            <p class="text-xs text-slate-400 mt-1">${q ? 'Versuche einen anderen Suchbegriff.' : 'Starte im Kalender und trage deine erste Mahlzeit oder dein Befinden ein.'}</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = keys.map((dk) => {
+        const day = appData.days[dk];
+        return `
+          <div class="bg-white rounded-2xl shadow-soft border border-slate-200/80 p-4 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+              <button data-jump-date="${dk}" class="jump-date-btn text-left text-sm sm:text-base font-bold text-slate-900 hover:text-brand-700 transition-colors flex items-center gap-1.5">
+                <i data-lucide="calendar" class="w-4 h-4 text-brand-600"></i>
+                ${formatDisplayDate(dk)}
+              </button>
+              <div class="flex flex-wrap gap-1.5">
+                ${TIMES_OF_DAY.map((t) => {
+                  const m = statusMeta(day.wellbeing[t.key].status);
+                  return `<span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full ${m.badge}"><span class="w-1.5 h-1.5 rounded-full ${m.dot}"></span>${t.label}: ${m.label}</span>`;
+                }).join('')}
+              </div>
+            </div>
+            ${day.entries.length ? `
+              <div class="space-y-1.5">
+                ${day.entries.map((entry) => `
+                  <div class="flex flex-wrap items-center gap-2 text-sm">
+                    ${entry.time ? `<span class="text-xs text-slate-400">${escapeHtml(entry.time)}</span>` : ''}
+                    <span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-brand-50 text-brand-700">${escapeHtml(entry.type || 'Mahlzeit')}</span>
+                    <span class="font-medium text-slate-900">${escapeHtml(entry.name)}</span>
+                    <div class="flex flex-wrap gap-1">
+                      ${(entry.ingredients || []).map((i) => `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600">${escapeHtml(i)}</span>`).join('')}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `<p class="text-xs text-slate-400">Keine Mahlzeiten eingetragen.</p>`}
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 8. MODAL LOGIK
+    // =========================================================================
+    function renderTypeButtons() {
+      document.querySelectorAll('.entry-type-btn').forEach((btn) => {
+        const active = btn.dataset.type === selectedType;
+        btn.className = active
+          ? 'entry-type-btn py-2 rounded-xl border text-xs font-semibold bg-brand-600 border-brand-600 text-white shadow-xs'
+          : 'entry-type-btn py-2 rounded-xl border text-xs font-medium bg-white border-slate-200 text-slate-600 hover:bg-slate-50';
+      });
+    }
+
+    function renderIngredientChips() {
+      const selBox = document.getElementById('selectedIngredientsChips');
+      if (!selectedIngredients.length) {
+        selBox.innerHTML = `<span class="text-xs text-slate-400 px-1">Tippe ein Produkt ein oder wähle unten Inhaltsstoffe...</span>`;
+      } else {
+        selBox.innerHTML = selectedIngredients.map((ing) => `
+          <button type="button" data-remove-ing="${escapeHtml(ing)}" class="remove-ing-btn inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full bg-brand-600 text-white hover:bg-brand-700">
+            ${escapeHtml(ing)} ×
+          </button>
+        `).join('');
+      }
+
+      document.getElementById('allIngredientChips').innerHTML = ALL_INGREDIENTS
+        .filter((i) => !selectedIngredients.includes(i))
+        .map((ing) => `
+          <button type="button" data-add-ing="${escapeHtml(ing)}" class="add-ing-btn text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 hover:bg-brand-100 hover:text-brand-800">
+            + ${escapeHtml(ing)}
+          </button>
+        `).join('');
+    }
+
+    function openEntryModal({ editDate = null, entry = null } = {}) {
+      const targetDate = editDate || selectedDate;
+      document.getElementById('entryEditId').value = entry ? entry.id : '';
+      document.getElementById('entryEditDate').value = targetDate;
+      document.getElementById('entryModalTitle').textContent = entry ? 'Eintrag bearbeiten' : 'Neuer Eintrag';
+      document.getElementById('entryModalDateLabel').textContent = formatDisplayDate(targetDate);
+      document.getElementById('entryTime').value = entry?.time || currentTimeHHMM();
+      document.getElementById('entryName').value = entry ? entry.name : '';
+      document.getElementById('entryNote').value = entry ? (entry.note || '') : '';
+      document.getElementById('customIngredientInput').value = '';
+      selectedType = entry?.type || 'Mahlzeit';
+      selectedIngredients = entry ? [...(entry.ingredients || [])] : [];
+
+      renderTypeButtons();
+      renderIngredientChips();
+
+      const modal = document.getElementById('entryModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('entryName').focus(), 40);
+    }
+
+    function closeEntryModal() {
+      const modal = document.getElementById('entryModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 9. EVENT LISTENERS
+    // =========================================================================
+    document.querySelectorAll('[data-nav]').forEach((btn) => {
+      btn.addEventListener('click', () => switchView(btn.dataset.nav));
+    });
+
+    document.getElementById('emptyToCalendarBtn').addEventListener('click', () => switchView('calendar'));
+
+    document.getElementById('prevMonthBtn').addEventListener('click', () => {
+      viewMonth--;
+      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+      renderCalendar();
+    });
+    document.getElementById('nextMonthBtn').addEventListener('click', () => {
+      viewMonth++;
+      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      renderCalendar();
+    });
+    document.getElementById('todayBtn').addEventListener('click', () => {
+      const now = new Date();
+      viewMonth = now.getMonth();
+      viewYear = now.getFullYear();
+      selectedDate = formatDateKey(now);
+      renderCalendar();
+      renderDayPanel();
+    });
+
+    document.getElementById('openAddModalBtn').addEventListener('click', () => openEntryModal());
+    document.getElementById('panelAddEntryBtn').addEventListener('click', () => openEntryModal());
+    document.getElementById('closeEntryModalBtn').addEventListener('click', closeEntryModal);
+    document.getElementById('cancelEntryBtn').addEventListener('click', closeEntryModal);
+    document.getElementById('entryModal').addEventListener('click', (e) => {
+      if (e.target.id === 'entryModal') closeEntryModal();
+    });
+
+    document.getElementById('entryName').addEventListener('input', (e) => {
+      const detected = detectIngredients(e.target.value.trim());
+      let changed = false;
+      detected.forEach((ing) => {
+        if (!selectedIngredients.includes(ing)) {
+          selectedIngredients.push(ing);
+          changed = true;
+        }
+      });
+      if (changed) renderIngredientChips();
+    });
+
+    function addCustomIngredient() {
+      const input = document.getElementById('customIngredientInput');
+      const val = input.value.trim();
+      if (!val) return;
+      if (!selectedIngredients.includes(val)) {
+        selectedIngredients.push(val);
+        renderIngredientChips();
+      }
+      input.value = '';
+    }
+    document.getElementById('addCustomIngredientBtn').addEventListener('click', addCustomIngredient);
+    document.getElementById('customIngredientInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); addCustomIngredient(); }
+    });
+
+    document.getElementById('entryForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('entryEditId').value;
+      const dateKey = document.getElementById('entryEditDate').value || selectedDate;
+      const time = document.getElementById('entryTime').value;
+      const name = document.getElementById('entryName').value.trim();
+      const note = document.getElementById('entryNote').value.trim();
+      if (!name) return;
+
+      const day = getOrCreateDay(dateKey);
+      if (editId) {
+        const idx = day.entries.findIndex((x) => x.id === editId);
+        if (idx !== -1) {
+          day.entries[idx] = { id: editId, type: selectedType, time, name, ingredients: [...selectedIngredients], note };
+        }
+        showToast('Eintrag aktualisiert');
+      } else {
+        day.entries.push({ id: uid(), type: selectedType, time, name, ingredients: [...selectedIngredients], note });
+        showToast('Eintrag gespeichert');
+      }
+
+      saveData(appData);
+      closeEntryModal();
+      renderCalendar();
+      renderDayPanel();
+      if (currentView === 'analysis') renderAnalysis();
+      if (currentView === 'history') renderHistory();
+    });
+
+    document.getElementById('historySearchInput').addEventListener('input', renderHistory);
+
+    document.getElementById('headerResetBtn').addEventListener('click', () => {
+      openConfirm('Alle Daten löschen', 'Möchtest du wirklich alle gespeicherten Tage, Zustände und Mahlzeiten unwiderruflich löschen?', () => {
+        appData = { days: {} };
+        saveData(appData);
+        switchView(currentView);
+        showToast('Alle Daten gelöscht');
+      });
+    });
+
+    document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      if (confirmCallback) confirmCallback();
+      closeConfirm();
+    });
+
+    document.addEventListener('click', (e) => {
+      const calBtn = e.target.closest('.cal-day-btn');
+      if (calBtn) {
+        selectedDate = calBtn.dataset.calDate;
+        renderCalendar();
+        renderDayPanel();
+        return;
+      }
+
+      const typeBtn = e.target.closest('.entry-type-btn');
+      if (typeBtn) {
+        selectedType = typeBtn.dataset.type;
+        renderTypeButtons();
+        return;
+      }
+
+      const addIng = e.target.closest('.add-ing-btn');
+      if (addIng) {
+        if (!selectedIngredients.includes(addIng.dataset.addIng)) {
+          selectedIngredients.push(addIng.dataset.addIng);
+          renderIngredientChips();
+        }
+        return;
+      }
+
+      const remIng = e.target.closest('.remove-ing-btn');
+      if (remIng) {
+        selectedIngredients = selectedIngredients.filter((i) => i !== remIng.dataset.removeIng);
+        renderIngredientChips();
+        return;
+      }
+
+      const wbBtn = e.target.closest('.wb-btn');
+      if (wbBtn) {
+        const day = getOrCreateDay(selectedDate);
+        const time = wbBtn.dataset.wbTime;
+        const st = wbBtn.dataset.wbStatus;
+        day.wellbeing[time].status = day.wellbeing[time].status === st ? '' : st;
+        saveData(appData);
+        renderCalendar();
+        renderDayPanel();
+        return;
+      }
+
+      const symBtn = e.target.closest('.sym-chip');
+      if (symBtn) {
+        const day = getOrCreateDay(selectedDate);
+        const time = symBtn.dataset.symTime;
+        const sym = symBtn.dataset.sym;
+        const list = day.wellbeing[time].symptoms || [];
+        day.wellbeing[time].symptoms = list.includes(sym) ? list.filter((s) => s !== sym) : [...list, sym];
+        saveData(appData);
+        renderDayPanel();
+        return;
+      }
+
+      const editBtn = e.target.closest('.edit-entry-btn');
+      if (editBtn) {
+        const dk = editBtn.dataset.editDate;
+        const entry = (appData.days[dk]?.entries || []).find((x) => x.id === editBtn.dataset.editId);
+        if (entry) openEntryModal({ editDate: dk, entry });
+        return;
+      }
+
+      const delBtn = e.target.closest('.del-entry-btn');
+      if (delBtn) {
+        const dk = delBtn.dataset.delDate;
+        const id = delBtn.dataset.delId;
+        openConfirm('Eintrag löschen', 'Möchtest du diesen Eintrag wirklich entfernen?', () => {
+          if (appData.days[dk]) {
+            appData.days[dk].entries = appData.days[dk].entries.filter((x) => x.id !== id);
+            saveData(appData);
+            renderCalendar();
+            renderDayPanel();
+            if (currentView === 'analysis') renderAnalysis();
+            if (currentView === 'history') renderHistory();
+            showToast('Eintrag gelöscht');
+          }
+        });
+        return;
+      }
+
+      const rangeBtn = e.target.closest('.range-btn');
+      if (rangeBtn) {
+        analysisRange = rangeBtn.dataset.range;
+        renderAnalysis();
+        return;
+      }
+
+      const jumpBtn = e.target.closest('.jump-date-btn');
+      if (jumpBtn) {
+        selectedDate = jumpBtn.dataset.jumpDate;
+        const dt = parseDateKey(selectedDate);
+        viewMonth = dt.getMonth();
+        viewYear = dt.getFullYear();
+        switchView('calendar');
+      }
+    });
+
+    document.addEventListener('change', (e) => {
+      if (e.target.classList.contains('wb-note-input')) {
+        const day = getOrCreateDay(selectedDate);
+        day.wellbeing[e.target.dataset.wbNote].note = e.target.value;
+        saveData(appData);
+      }
+    });
+
+    // Start
+    switchView('calendar');
+  </script>
+</body>
+</html>
